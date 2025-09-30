@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>5 хоногийн цаг агаар</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <h1>Цаг агаарын урьдчилсан мэдээ</h1>
+
+    <form id="weatherForm">
+      <input type="text" id="cityInput" placeholder="Хотын нэр (ж: Ulaanbaatar)" required />
+      <button type="submit">Харах</button>
+    </form>
+
+    <div id="forecastContainer" class="hidden">
+      <h2 id="forecastCity"></h2>
+      <div id="forecast" class="forecast-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("weatherForm");
+    const cityInput = document.getElementById("cityInput");
+    const forecastContainer = document.getElementById("forecastContainer");
+    const forecastCity = document.getElementById("forecastCity");
+    const forecast = document.getElementById("forecast");
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      const city = cityInput.value.trim();
+      if (!city) return;
+
+      const apiKey = "5f5001c381997c6da9f3050d27ba4ec5";
+      const url = `https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${apiKey}&units=metric&lang=mn`;
+
+      fetch(url)
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error("Хот олдсонгүй.");
+          }
+          return response.json();
+        })
+        .then((data) => {
+          forecastCity.textContent = `${data.city.name}, ${data.city.country}`;
+          forecast.innerHTML = "";
+
+          // 3 цаг тутамд өгдөг 5 өдрийн мэдээллээс өдөрт 1 удаа (жишээ нь 12:00 цагт) авч харуулах
+          const dailyData = data.list.filter(item => item.dt_txt.includes("12:00:00"));
+
+          dailyData.forEach((day) => {
+            const date = new Date(day.dt * 1000);
+            const options = { weekday: "short", month: "short", day: "numeric" };
+            const dayName = date.toLocaleDateString("mn-MN", options);
+
+            const icon = day.weather[0].icon;
+            const description = day.weather[0].description;
+            const temp = Math.round(day.main.temp);
+            const wind = day.wind.speed;
+
+            forecast.innerHTML += `
+              <div class="forecast-card">
+                <h3>${dayName}</h3>
+                <img src="https://openweathermap.org/img/wn/${icon}@2x.png" alt="${description}" />
+                <p>${description}</p>
+                <p><strong>${temp}°C</strong></p>
+                <p>Салхи: ${wind} м/с</p>
+              </div>
+            `;
+          });
+
+          forecastContainer.classList.remove("hidden");
+        })
+        .catch((error) => {
+          alert(error.message);
+          forecastContainer.classList.add("hidden");
+        });
+    });
+  </script>
+</body>
+</html>
